@@ -17,7 +17,17 @@ def call_ai(system,data):
 
 def make_plan(prompt,v,previous=None):
     if mode()=='deepseek':
-        return call_ai((Path(__file__).parent.parent/'prompts/planner.md').read_text(),{'request':prompt,'tables':v['tables'],'previous_plan':previous})
+        proposal=call_ai((Path(__file__).parent.parent/'prompts/planner.md').read_text(),{'request':prompt,'tables':v['tables'],'previous_plan':previous})
+        # The join declaration is authoritative for the query's base table.
+        # Some provider responses put the right table in widget.table even
+        # though the declared join starts from the left table; normalize that
+        # structural mismatch before the server-side safety validation.
+        if isinstance(proposal,dict):
+            for widget in proposal.get('widgets',[]):
+                join=widget.get('join') if isinstance(widget,dict) else None
+                if isinstance(join,dict) and isinstance(join.get('left_table'),str):
+                    widget['table']=join['left_table']
+        return proposal
     # Deterministic local demo, not an LLM. Exact table/column matching only.
     low=prompt.lower(); tables=[t for t in v['tables'] if t['name'].lower() in low] or v['tables'][:1]; ws=[]
     def widget(t,kind,agg,field='*',dim=None,title=None,**kw):
@@ -52,5 +62,9 @@ def make_plan(prompt,v,previous=None):
     return dict(title='Data overview' if not previous else previous['title'],summary='Local deterministic plan based on matching table names and available field types. Review business definitions before approval.',widgets=ws[:20],questions=questions)
 
 def notes(t,c):
-    if mode()=='deepseek':return call_ai('Generate a concise English JSON object with notes. Infer cautiously from metadata. Do not invent business definitions.',{'table':t['name'],'column':c,'other_columns':[x['name'] for x in t['columns']]})['notes']
+    if mode()=='deepseek':
+        result=call_ai('Return JSON exactly as {"notes":"..."}. Generate one concise, non-empty English note for this column. Infer cautiously from metadata, state uncertainty where needed, and do not invent business definitions.',{'table':t['name'],'column':c,'other_columns':[x['name'] for x in t['columns']]})
+        text=result.get('notes') if isinstance(result,dict) else None
+        if not isinstance(text,str) or not text.strip():raise ValueError('AI returned empty notes; retry')
+        return text.strip()
     return f"{c['name'].replace('_',' ').capitalize()} in {t['name']}; stored as {c['type']}. Confirm its business definition, units and allowed aggregation with the data owner."

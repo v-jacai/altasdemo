@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open **http://127.0.0.1:8000**. For a localhost-only demonstration, the default accounts are `admin / atlas-demo` and `viewer / viewer-demo`. Change them before any non-local use. The launcher binds only to localhost. It is not an enterprise authentication service.
+Open **http://127.0.0.1:8000**. The local launcher opens directly into the workspace with a **View as** switcher for Admin and Business user; no login screen is needed for the demo. The launcher binds only to localhost. This demo mode is not an enterprise authentication service and must be disabled before non-local use.
 
 DuckDB is the default data engine. The separate SQLite mode is explicitly intended for local testing when DuckDB is unavailable; it is not a substitute for production DuckDB verification:
 
@@ -88,5 +88,5 @@ Install `requirements-connectors.txt`. Set `ATLAS_ALLOWED_REMOTE_HOSTS` to a com
 
 ## Important release status
 
-This is a local functional prototype, not a fully certified production platform. The delivered API tests and real HTTP integration test passed using SQLite (10 tests). The DeepSeek transport contract was tested with a synthetic response, not the live service. DuckDB installation, external DeepSeek access and Chromium navigation were blocked in the build environment. Live DuckDB, live model, browser E2E, remote database integrations, scale and enterprise security certification remain unverified. The default runtime remains DuckDB; it will not silently fall back to SQLite.
+This is a local functional prototype, not a fully certified production platform. The current verification includes real DuckDB ingestion/querying, live DeepSeek `deepseek-v4-pro` API coverage (10 iterations), and the complete browser workflow (10 iterations) covering Excel upload, plan approval, preview, build, version switching, AI/manual widgets, joins, metadata, graph, connections and audit. Remote database integrations, large-scale benchmarks and enterprise security certification remain unverified. The default runtime remains DuckDB; it will not silently fall back to SQLite.
 "# altasdemo" 

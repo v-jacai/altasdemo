@@ -11,7 +11,7 @@ def load_env():
             key,value=line.split('=',1);os.environ.setdefault(key.strip(),value.strip().strip('"').strip("'"))
 
 def main():
-    load_env();parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8000);parser.add_argument('--engine',choices=['duckdb','sqlite']);args=parser.parse_args()
+    load_env();os.environ.setdefault('ATLAS_DEMO_MODE','true');parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8000);parser.add_argument('--engine',choices=['duckdb','sqlite']);args=parser.parse_args()
     if args.engine:os.environ['ATLAS_ENGINE']=args.engine
     if os.environ.get('ATLAS_ENGINE','duckdb')=='duckdb':
         try:import duckdb

@@ -23,14 +23,19 @@ async def serialized_mutations(request:Request,call_next):
     response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
     return response
 
-def user(credentials:HTTPBasicCredentials=Depends(security)):
+def user(request:Request,credentials:HTTPBasicCredentials=Depends(security)):
     users=dict(x.split(':',1) for x in os.environ.get('ATLAS_USERS','admin:atlas-demo,viewer:viewer-demo').split(',') if ':' in x)
-    if not credentials or not hmac.compare_digest(users.get(credentials.username,'\0'),credentials.password):
-        raise HTTPException(401,'Authentication required',headers={'WWW-Authenticate':'Basic'})
+    if credentials and hmac.compare_digest(users.get(credentials.username,'\0'),credentials.password):return credentials.username
+    if os.environ.get('ATLAS_DEMO_MODE','false').lower()=='true':
+        view=request.headers.get('X-Atlas-View-As','admin').lower()
+        if view in ('admin','business'):
+            return 'admin' if view=='admin' else 'viewer'
+    raise HTTPException(401,'Authentication required',headers={'WWW-Authenticate':'Basic'})
     return credentials.username
 
 def owned(kind,id,u,edit=False):
     o=get(kind,id)
+    if not edit and os.environ.get('ATLAS_DEMO_MODE','false').lower()=='true' and u=='viewer' and o['owner']=='admin':return o
     if o['owner']!=u and (edit or u not in o.get('shared',[])):raise HTTPException(403,'Access denied')
     return o
 
@@ -76,7 +81,7 @@ async def generic(req,exc):return JSONResponse({'detail':'Operation failed. Chec
 @app.get('/api/session')
 def session(u=Depends(user)):return dict(user=u,engine=ENGINE,ai_mode=mode())
 @app.get('/api/datasets')
-def datasets(u=Depends(user)):return [public(d) for d in all_objects('dataset') if d['owner']==u or u in d.get('shared',[])]
+def datasets(u=Depends(user)):return [public(d) for d in all_objects('dataset') if d['owner']==u or u in d.get('shared',[]) or (os.environ.get('ATLAS_DEMO_MODE','false').lower()=='true' and u=='viewer' and d['owner']=='admin')]
 @app.post('/api/datasets')
 def create_dataset(body:dict,u=Depends(user)):
     d=store('dataset',dict(id=uid(),owner=u,name=str(body.get('name','Untitled dataset'))[:160],versions=[],latest=None,contract=[],notes={},shared=[],created=now()));audit(u,'dataset.create',d['id']);return d
@@ -187,7 +192,7 @@ def build(id:str,body:dict,u=Depends(user)):
         dash=store('dashboard',dict(id=uid(),owner=u,dataset_id=d['id'],title=p['title'],widgets=p['widgets'],plan_id=id,plan_hash=fingerprint,approved_at=now(),approved_by=u,shared=[],revision=1,history=[],version_policy='LATEST_VALID',created=now()))
     p['status']='BUILT';p['dashboard_id']=dash['id'];store('plan',p);audit(u,'dashboard.build',dash['id'],{'plan':id,'hash':fingerprint});return dash
 @app.get('/api/dashboards')
-def dashboards(u=Depends(user)):return [d for d in all_objects('dashboard') if d['owner']==u or u in d.get('shared',[])]
+def dashboards(u=Depends(user)):return [d for d in all_objects('dashboard') if d['owner']==u or u in d.get('shared',[]) or (os.environ.get('ATLAS_DEMO_MODE','false').lower()=='true' and u=='viewer' and d['owner']=='admin')]
 @app.get('/api/dashboards/{id}/conversation')
 def conversation(id:str,u=Depends(user)):
     dash=owned('dashboard',id,u);out=[];pid=dash['plan_id']

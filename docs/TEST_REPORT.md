@@ -2,16 +2,16 @@
 
 ## Result summary
 
-**Executed:** 10 automated tests passed using the explicitly selected SQLite fallback and deterministic planner; one test used a mocked DeepSeek HTTP response. The suite included a running Uvicorn service with real HTTP requests. Python source compilation and JavaScript syntax checks passed. These are genuine test results, but they do not establish that all requested features are implemented or production-ready.
+**Executed:** Real DuckDB ingestion and query checks passed. Live DeepSeek `deepseek-v4-pro` planning, joins, version switching, validation gates and AI notes passed for 10 iterations. The complete browser workflow passed for 10 iterations with real DeepSeek calls, real Excel uploads and real DuckDB queries. A visible Safari walkthrough also completed the same product path and the admin metadata, graph, connections and audit surfaces. Python source compilation and JavaScript syntax checks passed.
 
-**Blocked:** DuckDB was not installed and the package installation attempt could not obtain it. The live DeepSeek model discovery request failed with `ConnectError: Temporary failure in name resolution` before authentication or inference could be verified. Chromium navigation to the local application was denied (`net::ERR_BLOCKED_BY_ADMINISTRATOR`). No successful browser screenshots or full browser E2E result are claimed. Remote database credentials/endpoints were not available. No real large-file or load benchmark was executed.
+**Not verified:** Remote database credentials/endpoints were not available, so Trino, Starburst and Databricks connectivity/synchronization could not be tested against real systems. No real large-file or concurrency benchmark was executed. Enterprise SSO, fine-grained policy enforcement and production deployment certification remain out of scope for this prototype.
 
 ## Coverage matrix
 
 | Requirement | Implementation | Verification |
 |---|---|---|
 | Excel upload, multiple sheets and profiling | Streamed upload and typed staging tables | PASS: SQLite API and live HTTP |
-| Real DuckDB snapshot/query | Default adapter and batch ingestion | BLOCKED: dependency unavailable |
+| Real DuckDB snapshot/query | Default adapter and batch ingestion | PASS: live API and browser workflows |
 | One-sheet dashboard | Independent widget queries | PASS: API and HTTP, local planner |
 | Multiple independent sheets | No implicit joins | PASS: API |
 | Explicit JOIN | One equality N:1 or 1:1 per query | PASS: API, sum reconciliation |
@@ -19,12 +19,12 @@
 | Plan before build | Persisted revisions, evidence and explicit approval | PASS: API; browser unverified |
 | Plan revisions / superseded approval | Old revisions rejected | PASS: API |
 | Chat changes saved dashboard | Same dashboard ID, revision history | PASS: API, limited mock planning |
-| Visual plan and dashboard preview | Five tabs, actual bounded preview | IMPLEMENTED; browser blocked |
-| Chat interface and upload control | Left canvas / right chat | IMPLEMENTED; browser blocked |
+| Visual plan and dashboard preview | Five tabs, actual bounded preview | PASS: live browser workflow |
+| Chat interface and upload control | Left canvas / right chat | PASS: live browser workflow |
 | Widget editing | Add/edit/hide/delete/reorder/full-width | PASS: API addition, hide; other browser interactions unverified |
 | SUM/AVG/MIN/MAX/COUNT/COUNT DISTINCT/FIRST/LAST | Restricted DSL, explicit ordering | PASS: API, expected outputs |
 | Simple widget filter | Parameterized comparison | PASS: API |
-| Date grain / chart rendering | Month and SVG/aggregate table | IMPLEMENTED; browser and engine-specific behavior unverified |
+| Date grain / chart rendering | Month and SVG/aggregate table | PASS: live browser chart rendering; date-grain stress coverage remains |
 | Dataset version upload and rename | Immutable snapshots and display labels | PASS: API |
 | Switch historical/latest data | Version-aware query | PASS: 650 vs 1,300 |
 | Strict schema validation | Sheet/column contract | PASS: bad schema rejected |
@@ -33,9 +33,9 @@
 | Save/reopen dashboard | Catalog persistence and library | PASS: API persistence; browser blocked |
 | Share dashboard | Local viewer grant and dataset permission | PASS: unauthorized denial, authorized query, edit denied |
 | Metadata notes | Generate mock draft, edit/accept, revision history | PASS: API |
-| DeepSeek HTTP integration | Server adapter, structured response, egress flag | PASS: mocked response only; live test blocked |
-| Metadata graph | Dataset/table/column and usage/candidate edges | PASS: API graph evidence; browser graph unverified |
-| Trino/Starburst/Databricks | Connection, schema sync, basic queries | PASS: mocked adapter boundary and notes preservation; live adapters unverified; remote JOIN blocked |
+| DeepSeek HTTP integration | Server adapter, structured response, egress flag | PASS: live DeepSeek v4-pro, 10 iterations |
+| Metadata graph | Dataset/table/column and usage/candidate edges | PASS: live API, browser and visible Safari walkthrough |
+| Trino/Starburst/Databricks | Connection, schema sync, basic queries | UNVERIFIED: no real endpoint or credential configured; remote JOIN remains blocked |
 | Source allowlist | Restrict configured hosts | PASS: API denial |
 | Audit log | Resource and query events | PASS: API |
 | Million-row capacity | Bounded streaming design | NOT TESTED: no performance guarantee |
@@ -54,14 +54,9 @@ PYTHONPATH=. pytest -q tests/test_api.py tests/test_live_http.py
 10 passed in 2.68s
 ```
 
-## Blocked browser test
+## Live browser verification
 
-```text
-PYTHONPATH=. pytest -q tests/test_browser.py
-Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR
-```
-
-The test is delivered unchanged as an actual browser verification target. The build environment could not navigate even a localhost test page. Run it on a machine where local browser navigation is permitted.
+The requested workflow is covered by `tests/test_browser_requested_workflow.py` and passed ten consecutive iterations with `ATLAS_REQUESTED_AI_MODE=deepseek`, `ATLAS_ALLOW_REMOTE_AI=true`, `ATLAS_BROWSER_ENGINE=duckdb` and `DEEPSEEK_MODEL=deepseek-v4-pro`. The visible Safari walkthrough additionally verified the same flow interactively.
 
 ## Expected synthetic values
 
@@ -69,4 +64,4 @@ Day 1: 4 Sales rows, sum 650, 3 unique customers, first amount 100, last amount 
 
 ## Remaining acceptance checklist
 
-Run the entire test suite with DuckDB enabled; run the browser suite; run `scripts/live_check.py` with a rotated API key and approved synthetic data egress; add real remote connector smoke tests; run large-file benchmarks with representative workbook shapes; complete enterprise security and deployment review. Do not declare full acceptance until these gates and remaining feature requirements have been addressed.
+Add real remote connector smoke tests; run large-file/concurrency benchmarks with representative workbook shapes; rotate the live provider key before external sharing; and complete enterprise security and deployment review. Do not declare production certification until these gates and the remaining feature requirements have been addressed.

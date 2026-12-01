@@ -1,0 +1,2 @@
+trino>=0.330
+Databricks-sql-connector>=3.0
